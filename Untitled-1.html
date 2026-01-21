@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>AI Resume Builder — Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    textarea { width:100%; height:160px; margin-bottom:10px; }
+    button { padding:10px 16px; }
+    pre { background:#f7f7f7; padding:12px; white-space:pre-wrap; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <h1>AI Resume Builder — Demo</h1>
+  <label>Paste your resume text</label>
+  <textarea id="resume">Experienced software engineer with 5 years building web applications. Worked on APIs, performance improvements, and team leadership. Led migration to cloud and improved response time by 40%.</textarea>
+
+  <label>Paste job description</label>
+  <textarea id="jd">We are hiring a Backend Engineer with experience building scalable APIs, cloud infrastructure (AWS), performance optimization, and leadership experience. Experience with Python, REST, and CI/CD is required.</textarea>
+
+  <div>
+    <button onclick="genSummary()">Generate Summary</button>
+    <button onclick="genTailor()">Tailor Bullets</button>
+  </div>
+
+  <h3>Summary</h3>
+  <pre id="summary">-</pre>
+
+  <h3>Tailored Bullets</h3>
+  <pre id="tailored">-</pre>
+
+<script>
+const API_BASE = ""; // if backend hosted on different host: e.g. "http://localhost:8000"
+
+async function genSummary(){
+  const resume = document.getElementById('resume').value;
+  const res = await fetch((API_BASE||'') + '/generate-summary', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ resume_text: resume, target_role: "Backend Engineer", length: "short" })
+  });
+  const j = await res.json();
+  document.getElementById('summary').innerText = j.summary || JSON.stringify(j, null, 2);
+}
+
+async function genTailor(){
+  const resume = document.getElementById('resume').value;
+  const jd = document.getElementById('jd').value;
+  const res = await fetch((API_BASE||'') + '/tailor-bullets', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ resume_text: resume, job_description: jd, bullets: 6 })
+  });
+  const j = await res.json();
+  const out = [];
+  if (j.keywords && j.keywords.length) {
+    out.push("Keywords: " + j.keywords.join(", "));
+    out.push("");
+  }
+  if (j.tailored_bullets) {
+    out.push("Bullets:");
+    j.tailored_bullets.forEach(b => out.push("- " + b));
+  } else {
+    out.push(JSON.stringify(j, null, 2));
+  }
+  document.getElementById('tailored').innerText = out.join("\n");
+}
+</script>
+</body>
+</html>
